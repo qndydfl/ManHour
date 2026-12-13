@@ -21,6 +21,7 @@ from django.contrib import admin
 from django.urls import path, include
 from django.views.generic.base import RedirectView
 from django.views.static import serve
+from manhour.admin import shared_password_view
 
 handler404 = "manning.views.custom_404"
 
@@ -28,6 +29,18 @@ urlpatterns = [
     path(
         "favicon.ico",
         RedirectView.as_view(url="/static/favicon.svg", permanent=False),
+    ),
+    path(
+        "admin/shared-user-password/",
+        admin.site.admin_view(shared_password_view),
+        {"role": "user"},
+        name="admin_shared_user_password",
+    ),
+    path(
+        "admin/shared-admin-password/",
+        admin.site.admin_view(shared_password_view),
+        {"role": "admin"},
+        name="admin_shared_admin_password",
     ),
     path("admin/", admin.site.urls),
     path("", include("manhour.urls", namespace="manhour")),

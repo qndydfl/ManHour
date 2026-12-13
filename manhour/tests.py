@@ -1,7 +1,7 @@
 import json
 from datetime import date, datetime, timedelta
 
-from django.test import TestCase
+from django.test import Client, TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 from django.contrib.auth import get_user_model
@@ -10,6 +10,7 @@ from manning.models import WorkSession as ManningWorkSession
 
 from .models import (
     DefaultWorkerDirectory,
+    AppSetting,
     MaintenanceTeam,
     TaskMaster,
     WorkItem,
@@ -25,6 +26,7 @@ from .workplaces import (
 )
 from .workplace_config import get_default_workplace_choices
 from .shift_rotation import get_operational_work_date, get_rotation_status
+from .shared_login import ADMIN_PASSWORD_KEY, PASSWORD_KEY
 
 
 class AdminEntryTests(TestCase):
@@ -33,6 +35,57 @@ class AdminEntryTests(TestCase):
             code="SITE-A",
             label="Site A",
         )
+
+    @override_settings(SIMPLE_PASSWORD_USER="legacy-user-password", SIMPLE_PASSWORD_ADMIN="unchanged-admin-password")
+    def test_superuser_can_rotate_shared_user_password(self):
+        login_url = reverse("manhour:login")
+        payload = {"workplace": self.workplace.code}
+        self.assertEqual(Client().post(login_url, {**payload, "password": "legacy-user-password"}).status_code, 302)
+
+        admin_user = get_user_model().objects.create_superuser("password-admin")
+        self.client.force_login(admin_user)
+        url = reverse("admin_shared_user_password")
+        self.assertContains(self.client.get(reverse("admin:index")), url)
+        password = "Local-Test-New-Secret!42"
+        response = self.client.post(url, {"password": password, "confirm_password": password})
+        self.assertRedirects(response, reverse("admin:index"), fetch_redirect_response=False)
+        self.assertNotIn(password, AppSetting.objects.get(key=PASSWORD_KEY, site="").text_value)
+        self.assertEqual(Client().post(login_url, {**payload, "password": "legacy-user-password"}).status_code, 200)
+        self.assertEqual(Client().post(login_url, {**payload, "password": password}).status_code, 302)
+        self.assertEqual(Client().post(login_url, {**payload, "password": "unchanged-admin-password"}).status_code, 302)
+
+    @override_settings(SIMPLE_PASSWORD_USER="legacy-user-password", SIMPLE_PASSWORD_ADMIN="legacy-admin-password")
+    def test_superuser_can_rotate_shared_admin_password(self):
+        login_url = reverse("manhour:login")
+        payload = {"workplace": self.workplace.code}
+        self.assertEqual(Client().post(login_url, {**payload, "password": "legacy-admin-password"}).status_code, 302)
+
+        self.client.force_login(get_user_model().objects.create_superuser("password-admin"))
+        url = reverse("admin_shared_admin_password")
+        self.assertContains(self.client.get(reverse("admin:index")), url)
+        password = "Local-Test-Admin-Secret!42"
+        response = self.client.post(url, {"password": password, "confirm_password": password})
+        self.assertRedirects(response, reverse("admin:index"), fetch_redirect_response=False)
+        self.assertNotIn(password, AppSetting.objects.get(key=ADMIN_PASSWORD_KEY, site="").text_value)
+        self.assertEqual(Client().post(login_url, {**payload, "password": "legacy-admin-password"}).status_code, 200)
+        browser = Client()
+        self.assertEqual(browser.post(login_url, {**payload, "password": password}).status_code, 302)
+        self.assertEqual(browser.session["user_role"], "admin")
+        self.assertEqual(Client().post(login_url, {**payload, "password": "legacy-user-password"}).status_code, 302)
+
+        duplicate = self.client.post(
+            reverse("admin_shared_user_password"),
+            {"password": password, "confirm_password": password},
+        )
+        self.assertContains(duplicate, "다른 로그인 유형의 비밀번호와 다른 값을 입력하세요.")
+
+    def test_staff_without_superuser_permission_cannot_change_password(self):
+        staff = get_user_model().objects.create_user("ordinary-staff", is_staff=True)
+        self.client.force_login(staff)
+        response = self.client.post(reverse("admin_shared_user_password"))
+        self.assertEqual(response.status_code, 403)
+        self.assertEqual(self.client.post(reverse("admin_shared_admin_password")).status_code, 403)
+        self.assertFalse(AppSetting.objects.filter(key=PASSWORD_KEY).exists())
 
     def set_simple_session(self, role):
         browser_session = self.client.session

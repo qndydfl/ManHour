@@ -6,6 +6,7 @@ from collections import Counter
 from datetime import date, timedelta
 from uuid import uuid4
 import requests
+from .shared_login import check_shared_password
 
 logger = logging.getLogger(__name__)
 
@@ -305,13 +306,13 @@ class SimpleLoginView(View):
                 self.workplace_context(),
             )
 
-        if password == settings.SIMPLE_PASSWORD_ADMIN:
+        if check_shared_password("admin", password):
             request.session["is_authenticated"] = True
             request.session["user_role"] = "admin"
             set_workplace_in_session(request, workplace)
             return redirect("manhour:index")
 
-        elif password == settings.SIMPLE_PASSWORD_USER:
+        elif check_shared_password("user", password):
             request.session["is_authenticated"] = True
             request.session["user_role"] = "user"
             set_workplace_in_session(request, workplace)
