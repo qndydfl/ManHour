@@ -782,10 +782,6 @@ body.assignment-console-body
         padding: 5px 7px;
     }
 
-    .worker-status-panel > .card-header h5 {
-        font-size: 14px;
-    }
-
     .worker-status-panel > .card-body {
         padding: 5px !important;
     }
@@ -849,10 +845,6 @@ body.assignment-console-body
 
     .work-detail-section-head .assignment-section-label {
         display: none;
-    }
-
-    .work-detail-section-head .assignment-section-title {
-        font-size: 13px;
     }
 
     .work-detail-section-head .assignment-section-title small {

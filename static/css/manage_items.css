@@ -995,7 +995,7 @@ body:has(#duplicateDataConfirmDialog:not(.d-none)) {
 
     .manage-config-title {
         gap: 4px;
-        font-size: 14px;
+        font-size: var(--font-size-sm);
     }
 
     .manage-config-note {
