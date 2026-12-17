@@ -179,27 +179,27 @@
     order: 1;
 }
 
+.manning-dashboard-section {
+    padding: 0.5rem 0;
+}
 .manning-dashboard-section:first-of-type {
     margin-top: 0;
 }
 
 .manning-dashboard-section-head {
     margin-bottom: 16px;
-
     display: flex;
-
     align-items: flex-end;
-
     justify-content: space-between;
-
     gap: 20px;
+    padding-left: 0.3rem;
 }
 
 .manning-dashboard-section-title {
     margin: 0;
     font-size: 21px;
     font-weight: 700;
-    letter-spacing: -0.03em;
+    letter-spacing: 0.125rem;
 }
 
 .manning-dashboard-section-description {
