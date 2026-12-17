@@ -140,18 +140,18 @@
 }
 
 .manning-session-action {
-    min-height: 33px;
+    min-height: 2.5rem;
     padding: 0 11px;
     display: inline-flex;
     align-items: center;
     justify-content: center;
     gap: 6px;
     border: 1px solid var(--manning-border);
-    border-radius: 7px;
+    border-radius: var(--manning-radius) !important;
     background: var(--manning-surface);
     color: var(--manning-text);
     text-decoration: none;
-    font-size: var(--font-size-xs);
+    font-size: var(--font-size-base);
     font-weight: 700;
     transition: 0.16s ease;
 }
@@ -238,7 +238,7 @@
 
 }
 
-@media (max-width: 760px) {
+@media (max-width: 48rem) {
     .manning-session-card {
         flex-basis: 100%;
     }
@@ -250,6 +250,11 @@
 
     .manning-session-actions {
         justify-content: flex-start;
+    }
+
+    .manning-session-action {
+        min-height: 2.2rem !important;
+        font-size: var(--font-size-sm) !important;
     }
 
 }
