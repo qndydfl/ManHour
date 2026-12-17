@@ -151,7 +151,7 @@
     background: var(--manning-surface);
     color: var(--manning-text);
     text-decoration: none;
-    font-size: var(--font-size-base);
+    font-size: var(--font-size-sm);
     font-weight: 700;
     transition: 0.16s ease;
 }
@@ -254,7 +254,7 @@
 
     .manning-session-action {
         min-height: 2.2rem !important;
-        font-size: var(--font-size-sm) !important;
+        font-size: var(--font-size-xs) !important;
     }
 
 }
