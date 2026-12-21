@@ -79,6 +79,49 @@ class WorkplaceIsolationTests(TestCase):
         self.assertContains(response, "js/mobile_topbar.js")
         self.assertNotContains(response, 'data-mobile-fold-title="세션 메모"')
 
+    def test_dashboard_shows_each_kind_of_nonempty_memo_on_mobile(self):
+        url = reverse("manning:manning_dashboard", args=[self.site_b_session.id])
+        cases = (
+            ("legacy", "기존 메모", "", {}),
+            ("structured", "", "중요 공정 확인", {}),
+            (
+                "custom",
+                "",
+                "",
+                {"_custom": {"sec_special": [{"label": "추가", "text": "추가 메모 확인"}]}},
+            ),
+        )
+        for kind, memo, important, labels in cases:
+            with self.subTest(kind=kind):
+                WorkSession.objects.filter(pk=self.site_b_session.pk).update(
+                    memo=memo, important_process=important, memo_labels=labels,
+                )
+                response = self.client.get(url)
+                self.assertContains(
+                    response, 'class="manning-dashboard-section manning-dashboard-memo-section"',
+                )
+                self.assertContains(response, memo or important or "추가 메모 확인")
+
+    def test_dashboard_shows_configured_areas_on_mobile_even_without_workers(self):
+        for name, position in (
+            ("왼쪽 등록 구역", SessionArea.POSITION_LEFT),
+            ("오른쪽 등록 구역", SessionArea.POSITION_RIGHT),
+            ("공통 등록 구역", SessionArea.POSITION_NONE),
+        ):
+            SessionArea.objects.create(session=self.site_b_session, name=name, position=position)
+        response = self.client.get(
+            reverse("manning:manning_dashboard", args=[self.site_b_session.id])
+        )
+        self.assertContains(response, "왼쪽 등록 구역")
+        self.assertContains(response, "오른쪽 등록 구역")
+        self.assertContains(response, "공통 등록 구역")
+        self.assertContains(response, "배정된 작업자가 없습니다.", count=3)
+        self.assertContains(response, 'class="manning-v2-area-card"', count=3)
+        self.assertContains(response, 'class="manning-dashboard-section manning-dashboard-area-section"')
+        for side in ("left", "right", "center"):
+            self.assertContains(response, f'class="manning-zone manning-zone-{side}"')
+        self.assertContains(response, "manning-dashboard-memo-section manning-mobile-empty-content")
+
     def test_other_workplace_session_hides_edit_and_delete_controls(self):
         response = self.client.get(reverse("manning:manning_list"))
         content = response.content.decode()
@@ -310,7 +353,7 @@ class AreaTemplateSelectionTests(TestCase):
 
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, 'form="createSessionForm"')
-        self.assertContains(response, "Create Session")
+        self.assertContains(response, "세션 생성 하기")
         self.assertContains(response, f'id="tpl_{self.area_template.id}"')
         self.assertContains(response, f'for="tpl_{self.area_template.id}"')
         self.assertContains(response, 'data-work-packages="A-Check"')

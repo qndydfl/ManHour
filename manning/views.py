@@ -947,6 +947,9 @@ class ManningDashboardView(ManningSessionRequiredMixin, View):
         left_names = set()
         none_names = set()
         right_names = set()
+        areas_by_position = {
+            position: [] for position, _ in SessionArea.POSITION_CHOICES
+        }
         target_workplace = session.site or workplace
         manhour_session = session.manhour_session or _find_matching_manhour_session(
             session,
@@ -968,6 +971,8 @@ class ManningDashboardView(ManningSessionRequiredMixin, View):
             }
 
         for area in session_areas:
+            if area.position in areas_by_position:
+                areas_by_position[area.position].append(area)
             for manning in area.manning_set.all():
                 manning.display_hours = manhour_hours.get(manning.worker_name)
                 if area.position == SessionArea.POSITION_LEFT:
@@ -983,21 +988,35 @@ class ManningDashboardView(ManningSessionRequiredMixin, View):
             .order_by("name")
         )
         all_workers = [{"name": name} for name in worker_names]
+        memo_settings = _effective_memo_settings(session)
+        memo_custom = {
+            section: rows_with_text
+            for section, rows in memo_settings["custom"].items()
+            if (rows_with_text := [row for row in rows if row["text"].strip()])
+        }
+        has_structured_memo = bool(memo_custom) or any(
+            (getattr(session, field) or "").strip()
+            for field in MEMO_LABEL_CONTENT.values()
+        )
+        has_session_memo = has_structured_memo or bool((session.memo or "").strip())
         return render(
             request,
             "manning/manning_dashboard.html",
             {
                 "session": session,
-                "memo_custom": _effective_memo_settings(session)["custom"],
+                "memo_custom": memo_custom,
+                "has_structured_memo": has_structured_memo,
+                "has_session_memo": has_session_memo,
                 "memo_labels": {
                     key: (
                         value[1:-1].strip()
                         if value.startswith("[") and value.endswith("]")
                         else value
                     )
-                    for key, value in _get_memo_labels(session).items()
+                    for key, value in memo_settings["labels"].items()
                 },
                 "session_areas": session_areas,
+                "areas_by_position": areas_by_position,
                 "all_workers": all_workers,
                 "is_same_site": is_same_site,
                 "show_empty_assignments": show_empty_assignments,

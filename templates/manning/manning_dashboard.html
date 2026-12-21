@@ -110,7 +110,7 @@
     <!-- =====================================================
         MEMO
     ====================================================== -->
-    <section class="manning-dashboard-section manning-dashboard-memo-section{% if not session.memo %} manning-mobile-empty-content{% endif %}">
+    <section class="manning-dashboard-section manning-dashboard-memo-section{% if not has_session_memo %} manning-mobile-empty-content{% endif %}">
         <div class="manning-dashboard-section-head">
             <div>
                 <h3 class="manning-dashboard-section-title">세션 메모</h3>
@@ -125,7 +125,7 @@
             </div>
 
             <div class="manning-dashboard-memo-body">
-                {% if session.important_process or session.morning_tool or session.morning_material or session.morning_bench or session.morning_towing or session.afternoon_cleanup or session.afternoon_card or session.afternoon_towing or session.special_note or memo_custom %}
+                {% if has_structured_memo %}
                 <div class="manning-dashboard-memo-grid">
                     {% if session.important_process or memo_custom.sec_important %}
                     <section class="manning-dashboard-memo-item">
@@ -185,7 +185,7 @@
         </article>
     </section>
 
-    <section class="manning-dashboard-section manning-dashboard-area-section{% if left_unique_count == 0 and none_unique_count == 0 and right_unique_count == 0 %} manning-mobile-empty-content{% endif %}">
+    <section class="manning-dashboard-section manning-dashboard-area-section{% if not session_areas %} manning-mobile-empty-content{% endif %}">
         <div class="manning-dashboard-section-head">
             <div>
                 <h3 class="manning-dashboard-section-title">
@@ -199,7 +199,7 @@
             LEFT
         ================================================== -->
 
-            <section class="manning-zone manning-zone-left{% if left_unique_count == 0 %} manning-mobile-empty-content{% endif %}">
+            <section class="manning-zone manning-zone-left{% if not areas_by_position.LEFT %} manning-mobile-empty-content{% endif %}">
                 <header class="manning-zone-header">
                     <div class="manning-zone-heading">
                         <span class="manning-zone-marker"></span>
@@ -211,8 +211,9 @@
                 </header>
 
                 <div class="manning-zone-list">
-                    {% for area in session_areas %} {% if area.position == 'LEFT' %}
-                    {% include "manning/partials/area_card.html" with area=area %} {% endif %} {% empty %}
+                    {% for area in areas_by_position.LEFT %}
+                    {% include "manning/partials/area_card.html" with area=area %}
+                    {% empty %}
 
                     <div class="manning-zone-empty">No areas configured.</div>
 
@@ -224,7 +225,7 @@
             RIGHT
         ================================================== -->
 
-            <section class="manning-zone manning-zone-right{% if right_unique_count == 0 %} manning-mobile-empty-content{% endif %}">
+            <section class="manning-zone manning-zone-right{% if not areas_by_position.RIGHT %} manning-mobile-empty-content{% endif %}">
                 <header class="manning-zone-header">
                     <div class="manning-zone-heading">
                         <span class="manning-zone-marker"></span>
@@ -236,8 +237,9 @@
                 </header>
 
                 <div class="manning-zone-list">
-                    {% for area in session_areas %}
-                    {% if area.position == 'RIGHT' %} {% include "manning/partials/area_card.html" with area=area %} {% endif %} {% empty %}
+                    {% for area in areas_by_position.RIGHT %}
+                    {% include "manning/partials/area_card.html" with area=area %}
+                    {% empty %}
 
                     <div class="manning-zone-empty">No areas configured.</div>
 
@@ -249,7 +251,7 @@
             CENTER / NONE
         ================================================== -->
 
-            <section class="manning-zone manning-zone-center{% if none_unique_count == 0 %} manning-mobile-empty-content{% endif %}">
+            <section class="manning-zone manning-zone-center{% if not areas_by_position.NONE %} manning-mobile-empty-content{% endif %}">
                 <header class="manning-zone-header">
                     <div class="manning-zone-heading">
                         <span class="manning-zone-marker"></span>
@@ -261,9 +263,9 @@
                 </header>
 
                 <div class="manning-zone-list">
-                    {% for area in session_areas %}
-                    {% if area.position == 'NONE' %}
-                    {% include "manning/partials/area_card.html" with area=area %} {% endif %} {% empty %}
+                    {% for area in areas_by_position.NONE %}
+                    {% include "manning/partials/area_card.html" with area=area %}
+                    {% empty %}
 
                     <div class="manning-zone-empty">No areas configured.</div>
 
